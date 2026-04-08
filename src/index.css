@@ -1,0 +1,135 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Military Tactical Design System */
+
+@layer base {
+  :root {
+    --background: 220 20% 8%;
+    --foreground: 160 100% 90%;
+
+    --card: 220 18% 10%;
+    --card-foreground: 160 100% 90%;
+
+    --popover: 220 18% 12%;
+    --popover-foreground: 160 100% 90%;
+
+    --primary: 160 100% 40%;
+    --primary-foreground: 220 20% 8%;
+
+    --secondary: 200 80% 45%;
+    --secondary-foreground: 220 20% 8%;
+
+    --muted: 220 15% 18%;
+    --muted-foreground: 160 30% 60%;
+
+    --accent: 160 80% 35%;
+    --accent-foreground: 220 20% 8%;
+
+    --destructive: 0 85% 50%;
+    --destructive-foreground: 0 0% 100%;
+
+    --warning: 45 100% 50%;
+    --warning-foreground: 220 20% 8%;
+
+    --border: 160 40% 20%;
+    --input: 220 15% 15%;
+    --ring: 160 100% 40%;
+
+    --radius: 0.25rem;
+
+    /* Custom tactical colors */
+    --tactical-green: 160 100% 40%;
+    --tactical-cyan: 185 100% 45%;
+    --tactical-amber: 45 100% 50%;
+    --tactical-red: 0 85% 50%;
+    --tactical-grid: 160 40% 15%;
+    --tactical-glow: 160 100% 50%;
+
+    /* Gradients */
+    --gradient-radar: radial-gradient(circle at center, hsl(160 100% 40% / 0.1) 0%, transparent 70%);
+    --gradient-scan: linear-gradient(90deg, transparent 0%, hsl(160 100% 40% / 0.3) 50%, transparent 100%);
+    --gradient-threat: linear-gradient(180deg, hsl(0 85% 50% / 0.2) 0%, transparent 100%);
+
+    /* Shadows */
+    --shadow-glow: 0 0 20px hsl(160 100% 40% / 0.3);
+    --shadow-alert: 0 0 30px hsl(0 85% 50% / 0.4);
+
+    --sidebar-background: 220 18% 10%;
+    --sidebar-foreground: 160 100% 90%;
+    --sidebar-primary: 160 100% 40%;
+    --sidebar-primary-foreground: 220 20% 8%;
+    --sidebar-accent: 160 80% 35%;
+    --sidebar-accent-foreground: 220 20% 8%;
+    --sidebar-border: 160 40% 20%;
+    --sidebar-ring: 160 100% 40%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+
+  .font-mono {
+    font-family: 'JetBrains Mono', monospace;
+  }
+}
+
+@layer components {
+  .tactical-grid {
+    background-image: 
+      linear-gradient(hsl(var(--tactical-grid)) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(var(--tactical-grid)) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+
+  .tactical-border {
+    border: 1px solid hsl(var(--tactical-green) / 0.3);
+    box-shadow: inset 0 0 20px hsl(var(--tactical-green) / 0.05);
+  }
+
+  .glow-pulse {
+    animation: glowPulse 2s ease-in-out infinite;
+  }
+
+  .scan-line {
+    animation: scanLine 3s linear infinite;
+  }
+
+  .threat-pulse {
+    animation: threatPulse 1s ease-in-out infinite;
+  }
+}
+
+@keyframes glowPulse {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+
+@keyframes scanLine {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+@keyframes threatPulse {
+  0%, 100% { 
+    box-shadow: 0 0 10px hsl(0 85% 50% / 0.5);
+  }
+  50% { 
+    box-shadow: 0 0 30px hsl(0 85% 50% / 0.8);
+  }
+}
+
+@keyframes radarSweep {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
