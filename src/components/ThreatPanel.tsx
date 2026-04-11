@@ -26,16 +26,16 @@ const getSoundConfig = (type: SoundType) => {
         bgColor: 'bg-destructive/20',
         borderColor: 'border-destructive',
       };
-    case 'explosion':
+    case 'jetplane':
       return {
         icon: AlertTriangle,
-        label: 'EXPLOSION',
-        description: 'Explosive Detonation Detected',
+        label: 'JET PLANE',
+        description: 'Military Aircraft Detected',
         color: 'text-destructive',
         bgColor: 'bg-destructive/20',
         borderColor: 'border-destructive',
       };
-    case 'heavy_vehicle':
+    case 'vehicle':
       return {
         icon: Truck,
         label: 'HEAVY VEHICLE',
@@ -91,17 +91,17 @@ export const ThreatPanel = ({ latestDetection }: ThreatPanelProps) => {
   const IconComponent = soundConfig.icon;
 
   return (
-    <motion.div 
+    <motion.div
       className={`tactical-border ${soundConfig.bgColor} p-6 rounded-lg h-full border ${soundConfig.borderColor}`}
       initial={{ opacity: 0, scale: 0.95 }}
-      animate={{ 
-        opacity: 1, 
+      animate={{
+        opacity: 1,
         scale: 1,
-        boxShadow: latestDetection.threatLevel === 'critical' 
+        boxShadow: latestDetection.threatLevel === 'critical'
           ? ['0 0 20px hsl(0 85% 50% / 0.3)', '0 0 40px hsl(0 85% 50% / 0.5)', '0 0 20px hsl(0 85% 50% / 0.3)']
           : 'none'
       }}
-      transition={{ 
+      transition={{
         duration: 0.3,
         boxShadow: { duration: 1, repeat: latestDetection.threatLevel === 'critical' ? Infinity : 0 }
       }}
@@ -111,10 +111,10 @@ export const ThreatPanel = ({ latestDetection }: ThreatPanelProps) => {
         <h2 className="font-mono text-sm font-semibold text-primary tracking-wider">
           THREAT ANALYSIS
         </h2>
-        <motion.div 
+        <motion.div
           className={`px-3 py-1 rounded ${threatConfig.bg}`}
-          animate={{ 
-            opacity: latestDetection.threatLevel === 'critical' ? [0.7, 1, 0.7] : 1 
+          animate={{
+            opacity: latestDetection.threatLevel === 'critical' ? [0.7, 1, 0.7] : 1
           }}
           transition={{ duration: 0.5, repeat: latestDetection.threatLevel === 'critical' ? Infinity : 0 }}
         >
@@ -126,8 +126,8 @@ export const ThreatPanel = ({ latestDetection }: ThreatPanelProps) => {
 
       <div className="flex flex-col items-center text-center mb-6">
         <motion.div
-          animate={{ 
-            scale: latestDetection.threatLevel === 'critical' ? [1, 1.1, 1] : 1 
+          animate={{
+            scale: latestDetection.threatLevel === 'critical' ? [1, 1.1, 1] : 1
           }}
           transition={{ duration: 0.5, repeat: latestDetection.threatLevel === 'critical' ? Infinity : 0 }}
         >
@@ -161,11 +161,11 @@ export const ThreatPanel = ({ latestDetection }: ThreatPanelProps) => {
       <div className="mt-4 bg-muted/30 p-4 rounded">
         <p className="font-mono text-xs text-muted-foreground mb-1">DETECTED AT</p>
         <p className="font-mono text-lg text-primary">
-          {latestDetection.timestamp.toLocaleTimeString('en-US', { 
-            hour12: false, 
-            hour: '2-digit', 
-            minute: '2-digit', 
-            second: '2-digit' 
+          {latestDetection.timestamp.toLocaleTimeString('en-US', {
+            hour12: false,
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit'
           })}
         </p>
       </div>

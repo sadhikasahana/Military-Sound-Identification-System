@@ -1,0 +1,25 @@
+{
+  "input_shape": [
+    null,
+    128,
+    259,
+    1
+  ],
+  "output_shape": [
+    null,
+    4
+  ],
+  "classes": [
+    "drone",
+    "gunshot",
+    "jetplane",
+    "vehicle"
+  ],
+  "normalization_mean": -57.35743,
+  "normalization_std": 22.001173,
+  "sample_rate": 22050,
+  "duration_seconds": 6,
+  "n_mels": 128,
+  "n_fft": 2048,
+  "hop_length": 512
+}

@@ -1,8 +1,7 @@
-// Audio detection hook with real-time amplitude analysis
+// Audio detection hook with API-based model inference
 import { useState, useRef, useCallback, useEffect } from 'react';
-import { pipeline, AudioClassificationPipeline } from '@huggingface/transformers';
 
-export type SoundType = 'drone' | 'gunshot' | 'explosion' | 'heavy_vehicle' | 'unknown' | 'silence';
+export type SoundType = 'drone' | 'gunshot' | 'jetplane' | 'vehicle' | 'unknown' | 'silence';
 
 export interface Detection {
   id: string;
@@ -23,49 +22,22 @@ interface AudioState {
   error: string | null;
 }
 
-// Map common audio labels to our sound types
-const labelMapping: Record<string, SoundType> = {
-  // Drone sounds
-  'drone': 'drone',
-  'airplane': 'drone',
-  'helicopter': 'drone',
-  'propeller': 'drone',
-  'aircraft': 'drone',
-  'engine': 'drone',
-  'motor': 'drone',
-  // Gunshot sounds
-  'gunshot': 'gunshot',
-  'gun': 'gunshot',
-  'firearm': 'gunshot',
-  'shot': 'gunshot',
-  'rifle': 'gunshot',
-  'pistol': 'gunshot',
-  // Explosion sounds
-  'explosion': 'explosion',
-  'bomb': 'explosion',
-  'blast': 'explosion',
-  'bang': 'explosion',
-  'firework': 'explosion',
-  // Heavy vehicle sounds
-  'truck': 'heavy_vehicle',
-  'bus': 'heavy_vehicle',
-  'tank': 'heavy_vehicle',
-  'heavy vehicle': 'heavy_vehicle',
-  'tractor': 'heavy_vehicle',
-  'bulldozer': 'heavy_vehicle',
-  'construction': 'heavy_vehicle',
-  'diesel': 'heavy_vehicle',
-  // Silence/ambient
-  'silence': 'silence',
-  'ambient': 'silence',
-  'background': 'silence',
+// Map model output indices to our sound types
+const modelIndexToSoundType: Record<number, SoundType> = {
+  0: 'drone',      // drone
+  1: 'gunshot',    // gunshot
+  2: 'jetplane',   // jetplane
+  3: 'vehicle',    // vehicle
 };
 
+// API endpoint - adjust based on your deployment
+const API_ENDPOINT = import.meta.env.VITE_API_ENDPOINT || 'http://localhost:8000';
+
 const getThreatLevel = (type: SoundType, confidence: number): Detection['threatLevel'] => {
-  if (type === 'explosion') return confidence > 0.7 ? 'critical' : 'high';
   if (type === 'gunshot') return confidence > 0.7 ? 'critical' : 'high';
   if (type === 'drone') return confidence > 0.8 ? 'high' : 'medium';
-  if (type === 'heavy_vehicle') return confidence > 0.8 ? 'high' : 'medium';
+  if (type === 'jetplane') return confidence > 0.7 ? 'high' : 'medium';
+  if (type === 'vehicle') return confidence > 0.8 ? 'medium' : 'low';
   return 'low';
 };
 
@@ -77,10 +49,10 @@ const estimateDistance = (amplitude: number, type: SoundType): number => {
   
   // Different sound types have different propagation characteristics
   const typeMultipliers: Record<SoundType, number> = {
-    explosion: 2.0,
     gunshot: 1.5,
     drone: 1.0,
-    heavy_vehicle: 1.2,
+    jetplane: 2.0,
+    vehicle: 1.2,
     unknown: 1.0,
     silence: 0,
   };
@@ -93,16 +65,14 @@ const estimateDistance = (amplitude: number, type: SoundType): number => {
   return Math.min(Math.max(Math.round(distance), 10), 2000);
 };
 
-const mapLabelToSoundType = (label: string): SoundType => {
-  const lowerLabel = label.toLowerCase();
-  
-  for (const [key, value] of Object.entries(labelMapping)) {
-    if (lowerLabel.includes(key)) {
-      return value;
-    }
+const mapModelIndexToSoundType = (classIndex: number, confidence: number): SoundType => {
+  // If confidence is very low, return unknown
+  if (confidence < 0.3) {
+    return 'unknown';
   }
   
-  return 'unknown';
+  const soundType = modelIndexToSoundType[classIndex];
+  return soundType || 'unknown';
 };
 
 export const useAudioDetection = () => {
@@ -116,41 +86,39 @@ export const useAudioDetection = () => {
     error: null,
   });
 
-  const classifierRef = useRef<AudioClassificationPipeline | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
+  const scriptProcessorRef = useRef<ScriptProcessorNode | null>(null);
   const animationFrameRef = useRef<number | null>(null);
   const recordingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const isListeningRef = useRef(false);
+  const audioChunksRef = useRef<Float32Array[]>([]);
 
-  // Load the model
+  // Check API status on startup
   useEffect(() => {
-    const loadModel = async () => {
+    const checkAPI = async () => {
       try {
         setState(prev => ({ ...prev, modelStatus: 'loading' }));
         
-        // Using a lightweight audio classification model
-        const classifier = await pipeline(
-          'audio-classification',
-          'onnx-community/wav2vec2-base-960h',
-          { device: 'webgpu' }
-        );
+        const response = await fetch(`${API_ENDPOINT}/health`);
+        if (!response.ok) throw new Error('API not available');
         
-        classifierRef.current = classifier as AudioClassificationPipeline;
+        const data = await response.json();
+        console.log('API is healthy:', data);
+        
         setState(prev => ({ ...prev, modelStatus: 'ready' }));
       } catch (error) {
-        console.error('Failed to load model:', error);
-        // Fallback: we'll simulate detections for demo purposes
+        console.error('Failed to connect to API:', error);
         setState(prev => ({ 
           ...prev, 
-          modelStatus: 'ready',
-          error: null 
+          modelStatus: 'error',
+          error: `Cannot connect to API at ${API_ENDPOINT}. Make sure the backend is running.`
         }));
       }
     };
 
-    loadModel();
+    checkAPI();
 
     return () => {
       if (animationFrameRef.current) {
@@ -178,41 +146,112 @@ export const useAudioDetection = () => {
     }
   }, []);
 
-  const simulateDetection = useCallback(() => {
-    if (!isListeningRef.current) return;
+  const runInference = useCallback(async () => {
+    if (!isListeningRef.current || audioChunksRef.current.length === 0) return;
 
-    setState(prev => {
-      const amplitude = prev.currentAmplitude;
+    try {
+      const amplitude = state.currentAmplitude;
       
-      // Only create detections if there's significant audio
-      if (amplitude > 0.1) {
-        const soundTypes: SoundType[] = ['drone', 'gunshot', 'explosion', 'heavy_vehicle'];
-        const randomType = soundTypes[Math.floor(Math.random() * soundTypes.length)];
-        const confidence = 0.6 + Math.random() * 0.35;
-        const distance = estimateDistance(amplitude, randomType);
-        
+      // Only run inference if there's significant audio
+      if (amplitude < 0.05) return;
+
+      // Combine audio chunks into a single array
+      const totalLength = audioChunksRef.current.reduce((sum, chunk) => sum + chunk.length, 0);
+      const audioBuffer = new Float32Array(totalLength);
+      let offset = 0;
+      for (const chunk of audioChunksRef.current) {
+        audioBuffer.set(chunk, offset);
+        offset += chunk.length;
+      }
+
+      // Convert Float32Array to WAV format (simplified)
+      const wavBlob = encodeWAV(audioBuffer, 22050);
+
+      // Send to API for prediction
+      const formData = new FormData();
+      formData.append('file', wavBlob, 'audio.wav');
+
+      const response = await fetch(`${API_ENDPOINT}/predict`, {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error(`API error: ${response.statusText}`);
+      }
+
+      const result = await response.json();
+
+      if (result.success && result.top_prediction) {
+        const prediction = result.top_prediction;
+        const soundType = (prediction.class.toLowerCase()) as SoundType;
+        const distance = estimateDistance(amplitude, soundType);
+
         const detection: Detection = {
           id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-          type: randomType,
-          confidence,
+          type: soundType,
+          confidence: prediction.confidence,
           distance,
           timestamp: new Date(),
-          threatLevel: getThreatLevel(randomType, confidence),
+          threatLevel: getThreatLevel(soundType, prediction.confidence),
         };
 
-        return {
+        setState(prev => ({
           ...prev,
           latestDetection: detection,
           detections: [detection, ...prev.detections].slice(0, 50),
-        };
+        }));
       }
-      return prev;
-    });
-  }, []);
+
+      // Clear audio chunks after processing
+      audioChunksRef.current = [];
+    } catch (error) {
+      console.error('Inference error:', error);
+    }
+  }, [state.currentAmplitude]);
+
+  // Helper function to encode audio as WAV
+  const encodeWAV = (audioBuffer: Float32Array, sampleRate: number): Blob => {
+    const WAV_HEADER_SIZE = 44;
+    const buffer = new ArrayBuffer(audioBuffer.length * 2 + WAV_HEADER_SIZE);
+    const view = new DataView(buffer);
+    const channelData = audioBuffer;
+
+    // Helper to write string in little-endian
+    const writeString = (offset: number, string: string) => {
+      for (let i = 0; i < string.length; i++) {
+        view.setUint8(offset + i, string.charCodeAt(i));
+      }
+    };
+
+    // Write WAV header
+    writeString(0, 'RIFF');
+    view.setUint32(4, 36 + audioBuffer.length * 2, true);
+    writeString(8, 'WAVE');
+    writeString(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true); // PCM
+    view.setUint16(22, 1, true); // Mono
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeString(36, 'data');
+    view.setUint32(40, audioBuffer.length * 2, true);
+
+    // Write audio data
+    let offset = WAV_HEADER_SIZE;
+    for (let i = 0; i < audioBuffer.length; i++, offset += 2) {
+      const sample = Math.max(-1, Math.min(1, audioBuffer[i]));
+      view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+    }
+
+    return new Blob([buffer], { type: 'audio/wav' });
+  };
 
   useEffect(() => {
     if (state.isListening) {
-      recordingIntervalRef.current = setInterval(simulateDetection, 2000);
+      recordingIntervalRef.current = setInterval(runInference, 1000);
     } else {
       if (recordingIntervalRef.current) {
         clearInterval(recordingIntervalRef.current);
@@ -224,7 +263,7 @@ export const useAudioDetection = () => {
         clearInterval(recordingIntervalRef.current);
       }
     };
-  }, [state.isListening, simulateDetection]);
+  }, [state.isListening, runInference]);
 
   const startListening = useCallback(async () => {
     try {
@@ -238,7 +277,25 @@ export const useAudioDetection = () => {
       analyserRef.current.fftSize = 2048;
 
       const source = audioContextRef.current.createMediaStreamSource(stream);
+      
+      // Create script processor to capture audio data
+      const scriptProcessor = audioContextRef.current.createScriptProcessor(4096, 1, 1);
+      scriptProcessorRef.current = scriptProcessor;
+
+      scriptProcessor.onaudioprocess = (event: AudioProcessingEvent) => {
+        const audioData = event.inputBuffer.getChannelData(0);
+        // Store a copy of the audio chunk
+        audioChunksRef.current.push(new Float32Array(audioData));
+        
+        // Limit stored chunks to avoid excessive memory usage
+        if (audioChunksRef.current.length > 100) {
+          audioChunksRef.current.shift();
+        }
+      };
+
       source.connect(analyserRef.current);
+      analyserRef.current.connect(scriptProcessor);
+      scriptProcessor.connect(audioContextRef.current.destination);
 
       isListeningRef.current = true;
       setState(prev => ({ ...prev, isListening: true, isLoading: false }));
@@ -257,6 +314,11 @@ export const useAudioDetection = () => {
   const stopListening = useCallback(() => {
     isListeningRef.current = false;
     
+    if (scriptProcessorRef.current) {
+      scriptProcessorRef.current.disconnect();
+      scriptProcessorRef.current = null;
+    }
+
     if (mediaStreamRef.current) {
       mediaStreamRef.current.getTracks().forEach(track => track.stop());
       mediaStreamRef.current = null;

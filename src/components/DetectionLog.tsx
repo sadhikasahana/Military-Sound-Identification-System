@@ -13,8 +13,8 @@ const getIcon = (type: SoundType) => {
   switch (type) {
     case 'drone': return Target;
     case 'gunshot': return Crosshair;
-    case 'explosion': return AlertTriangle;
-    case 'heavy_vehicle': return Truck;
+    case 'jetplane': return AlertTriangle;
+    case 'vehicle': return Truck;
     default: return Target;
   }
 };
@@ -66,7 +66,7 @@ export const DetectionLog = ({ detections, onClear }: DetectionLogProps) => {
             <div className="space-y-2">
               {detections.map((detection, index) => {
                 const IconComponent = getIcon(detection.type);
-                
+
                 return (
                   <motion.div
                     key={detection.id}
@@ -77,7 +77,7 @@ export const DetectionLog = ({ detections, onClear }: DetectionLogProps) => {
                     className="flex items-center gap-3 p-3 rounded bg-muted/30 hover:bg-muted/50 transition-colors"
                   >
                     <IconComponent className="h-5 w-5 text-primary flex-shrink-0" />
-                    
+
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="font-mono text-sm font-semibold text-foreground uppercase">

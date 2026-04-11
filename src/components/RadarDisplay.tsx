@@ -11,8 +11,8 @@ const getSoundIcon = (type: SoundType) => {
   switch (type) {
     case 'drone': return '🛸';
     case 'gunshot': return '🔫';
-    case 'explosion': return '💥';
-    case 'heavy_vehicle': return '🚛';
+    case 'jetplane': return '💥';
+    case 'vehicle': return '🚛';
     default: return '❓';
   }
 };
@@ -45,13 +45,13 @@ export const RadarDisplay = ({ isListening, detections, latestDetection }: Radar
       <div className="relative aspect-square max-w-md mx-auto">
         {/* Radar background */}
         <div className="absolute inset-0 rounded-full border border-primary/30 bg-gradient-to-br from-primary/5 to-transparent" />
-        
+
         {/* Radar rings */}
         {[0.25, 0.5, 0.75, 1].map((scale, i) => (
           <div
             key={i}
             className="absolute inset-0 rounded-full border border-primary/20"
-            style={{ 
+            style={{
               transform: `scale(${scale})`,
               transformOrigin: 'center'
             }}
@@ -73,7 +73,7 @@ export const RadarDisplay = ({ isListening, detections, latestDetection }: Radar
             animate={{ rotate: 360 }}
             transition={{ duration: 4, repeat: Infinity, ease: 'linear' }}
           >
-            <div 
+            <div
               className="absolute top-1/2 left-1/2 w-1/2 h-0.5 origin-left"
               style={{
                 background: 'linear-gradient(90deg, hsl(160 100% 40% / 0.8), transparent)'
@@ -94,8 +94,8 @@ export const RadarDisplay = ({ isListening, detections, latestDetection }: Radar
             <motion.div
               key={detection.id}
               className="absolute"
-              style={{ 
-                left: `${x}%`, 
+              style={{
+                left: `${x}%`,
                 top: `${y}%`,
                 transform: 'translate(-50%, -50%)'
               }}
@@ -105,19 +105,18 @@ export const RadarDisplay = ({ isListening, detections, latestDetection }: Radar
             >
               <motion.div
                 className={`relative flex items-center justify-center w-8 h-8 rounded-full ${getThreatColor(detection.threatLevel)}`}
-                animate={{ 
+                animate={{
                   scale: detection.threatLevel === 'critical' ? [1, 1.2, 1] : 1,
                 }}
                 transition={{ duration: 0.5, repeat: detection.threatLevel === 'critical' ? Infinity : 0 }}
               >
                 <span className="text-sm">{getSoundIcon(detection.type)}</span>
-                
+
                 {/* Pulse ring for high threats */}
                 {(detection.threatLevel === 'critical' || detection.threatLevel === 'high') && (
                   <motion.div
-                    className={`absolute inset-0 rounded-full border-2 ${
-                      detection.threatLevel === 'critical' ? 'border-destructive' : 'border-warning'
-                    }`}
+                    className={`absolute inset-0 rounded-full border-2 ${detection.threatLevel === 'critical' ? 'border-destructive' : 'border-warning'
+                      }`}
                     animate={{ scale: [1, 1.5], opacity: [1, 0] }}
                     transition={{ duration: 1, repeat: Infinity }}
                   />
@@ -129,7 +128,7 @@ export const RadarDisplay = ({ isListening, detections, latestDetection }: Radar
 
         {/* Center point */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
-          <motion.div 
+          <motion.div
             className="w-3 h-3 rounded-full bg-primary"
             animate={{ opacity: [0.5, 1, 0.5] }}
             transition={{ duration: 1.5, repeat: Infinity }}
@@ -147,7 +146,7 @@ export const RadarDisplay = ({ isListening, detections, latestDetection }: Radar
 
       {/* Latest detection info */}
       {latestDetection && (
-        <motion.div 
+        <motion.div
           className="mt-4 p-3 rounded bg-muted/50 border border-primary/30"
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}

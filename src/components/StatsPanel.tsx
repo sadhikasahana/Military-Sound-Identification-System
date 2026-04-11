@@ -7,7 +7,7 @@ interface StatsPanelProps {
 }
 
 export const StatsPanel = ({ detections }: StatsPanelProps) => {
-  const countByType = (type: SoundType) => 
+  const countByType = (type: SoundType) =>
     detections.filter(d => d.type === type).length;
 
   const countByThreat = (level: Detection['threatLevel']) =>
@@ -16,8 +16,8 @@ export const StatsPanel = ({ detections }: StatsPanelProps) => {
   const stats = [
     { type: 'drone' as SoundType, icon: Target, count: countByType('drone'), color: 'text-warning' },
     { type: 'gunshot' as SoundType, icon: Crosshair, count: countByType('gunshot'), color: 'text-destructive' },
-    { type: 'explosion' as SoundType, icon: AlertTriangle, count: countByType('explosion'), color: 'text-destructive' },
-    { type: 'heavy_vehicle' as SoundType, icon: Truck, count: countByType('heavy_vehicle'), color: 'text-warning' },
+    { type: 'jetplane' as SoundType, icon: AlertTriangle, count: countByType('jetplane'), color: 'text-destructive' },
+    { type: 'vehicle' as SoundType, icon: Truck, count: countByType('vehicle'), color: 'text-warning' },
   ];
 
   const threatStats = [
@@ -53,7 +53,7 @@ export const StatsPanel = ({ detections }: StatsPanelProps) => {
       <div className="space-y-2">
         {threatStats.map(({ level, label, count, color }) => {
           const percentage = detections.length > 0 ? (count / detections.length) * 100 : 0;
-          
+
           return (
             <div key={level} className="flex items-center gap-3">
               <span className="font-mono text-xs text-muted-foreground w-16">{label}</span>
